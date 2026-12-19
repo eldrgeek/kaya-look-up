@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kaya, look up.</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Caveat:wght@600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#0f1720; --chalk:#f6f3ec; --pop:#ff5a36; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html,body { height:100%; background:var(--ink); color:var(--chalk); font-family:Inter,system-ui,sans-serif; overflow:hidden; }
+  canvas { position:fixed; inset:0; width:100%; height:100%; display:block; }
+  #tap { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px; background:radial-gradient(circle at 50% 40%, #1d2a38, #0b1118); z-index:5; cursor:pointer; text-align:center; padding:24px; }
+  #tap h1 { font-family:Anton,Impact,sans-serif; font-size:clamp(44px,12vw,96px); letter-spacing:.02em; line-height:.95; }
+  #tap p { font-size:15px; opacity:.75; letter-spacing:.18em; text-transform:uppercase; }
+  #tap .btn { margin-top:10px; width:86px; height:86px; border-radius:50%; border:3px solid var(--chalk); display:grid; place-items:center; animation:pulse 1.6s infinite; }
+  #tap .btn::after { content:""; border-left:26px solid var(--chalk); border-top:16px solid transparent; border-bottom:16px solid transparent; margin-left:8px; }
+  @keyframes pulse { 0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(255,90,54,.6)} 50%{transform:scale(1.06);box-shadow:0 0 0 18px rgba(255,90,54,0)} }
+  #end { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; padding:24px; z-index:4; opacity:0; pointer-events:none; transition:opacity 1.2s; }
+  #end.show { opacity:1; pointer-events:auto; }
+  .ticket { background:var(--chalk); color:var(--ink); border-radius:18px; max-width:420px; width:100%; padding:30px 28px 24px; text-align:center; box-shadow:0 30px 80px rgba(0,0,0,.55); position:relative; transform:translateY(30px) rotate(-2deg); transition:transform 1.2s cubic-bezier(.2,1.4,.4,1); }
+  #end.show .ticket { transform:none; }
+  .ticket .kicker { font-size:12px; letter-spacing:.28em; text-transform:uppercase; color:var(--pop); font-weight:600; }
+  .ticket h2 { font-family:Anton,Impact,sans-serif; font-size:clamp(40px,11vw,58px); line-height:.95; margin:10px 0 6px; }
+  .ticket .where { font-weight:600; font-size:17px; }
+  .ticket .addr { font-size:13px; opacity:.65; margin-top:2px; }
+  .ticket .note { font-family:Caveat,cursive; font-size:27px; line-height:1.15; margin:20px 0 6px; }
+  .ticket .sig { font-family:Caveat,cursive; font-size:30px; color:var(--pop); }
+  .ticket .row { display:flex; gap:10px; justify-content:center; margin-top:20px; flex-wrap:wrap; }
+  .ticket a, .ticket button { font:600 14px Inter,sans-serif; padding:11px 16px; border-radius:999px; border:2px solid var(--ink); background:none; color:var(--ink); text-decoration:none; cursor:pointer; }
+  .ticket a.primary { background:var(--ink); color:var(--chalk); }
+  .ticket .perf { position:absolute; left:16px; right:16px; top:-1px; height:0; border-top:2px dashed rgba(15,23,32,.18); }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="tap" role="button" aria-label="Play">
+  <p>A little something for</p>
+  <h1>KAYA</h1>
+  <div class="btn"></div>
+  <p style="font-size:12px;opacity:.55">tap to start · sound on</p>
+</div>
+
+<div id="end">
+  <div class="ticket">
+    <div class="kicker">You've got a month on the wall</div>
+    <h2>ONE MONTH<br>OF CLIMBING</h2>
+    <div class="where">MetroRock Littleton</div>
+    <div class="addr">1200 Constitution Ave · Littleton, MA</div>
+    <div class="note">Chalk up, pick a line,<br>and go see how high you get.</div>
+    <div class="sig">Love, Mike</div>
+    <div class="row">
+      <a class="primary" href="https://littleton.metrorock.com/littleton-home" target="_blank" rel="noopener">See the gym</a>
+      <button id="replay">Watch again</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+let W, H, DPR;
+function resize(){ DPR = Math.min(2, window.devicePixelRatio||1); W = innerWidth; H = innerHeight; cv.width = W*DPR; cv.height = H*DPR; ctx.setTransform(DPR,0,0,DPR,0,0); }
+addEventListener('resize', resize); resize();
+
+// ---------- world (wall units: x 0..1 of width, y in px going UP from floor) ----------
+const WALL_H = 2050;           // total climb height in world px
+const COLORS = ['#ff5a36','#ffd23f','#2ec4b6','#7b61ff','#ff6fb5','#4cc9f0','#9be564'];
+const rnd = (a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296})(7);
+
+// the route: zig-zag holds
+const route = [];
+for (let i=0;i<26;i++){
+  const y = 110 + i*72;
+  const x = 0.5 + Math.sin(i*0.9)*0.16 + (i%2? .07:-.07);
+  route.push({x, y, r: 13+rnd()*7, c: '#ff5a36', shape: Math.floor(rnd()*3), rot: rnd()*6});
+}
+// decor holds (other routes)
+const decor = [];
+for (let i=0;i<90;i++){
+  let dx=rnd(); if(Math.abs(dx-.5)<.26) dx = dx<.5? dx-.26 : dx+.26; dx=Math.max(.03,Math.min(.97,dx));
+  decor.push({x:dx, y:rnd()*(WALL_H+500)-100, r:7+rnd()*16, c:COLORS[1+Math.floor(rnd()*(COLORS.length-1))], shape:Math.floor(rnd()*3), rot:rnd()*6});
+}
+// words chalked on the wall
+const words = [
+  {y:360,  t:'hey Kaya'},
+  {y:820,  t:'trust your feet'},
+  {y:1280, t:'breathe. reach.'},
+  {y:1700, t:'almost there!'},
+];
+
+// ---------- sound (tiny synth, no files) ----------
+let AC=null;
+function beep(f, d=.12, type='sine', g=.08){ if(!AC) return; const o=AC.createOscillator(), v=AC.createGain(); o.type=type; o.frequency.value=f; v.gain.setValueAtTime(g,AC.currentTime); v.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d); o.connect(v).connect(AC.destination); o.start(); o.stop(AC.currentTime+d); }
+function bell(){ if(!AC) return; [880,1320,1760,2637].forEach((f,i)=>{ const o=AC.createOscillator(), v=AC.createGain(); o.frequency.value=f; v.gain.setValueAtTime(.12/(i+1),AC.currentTime); v.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+2.4); o.connect(v).connect(AC.destination); o.start(); o.stop(AC.currentTime+2.5); }); }
+
+// ---------- drawing helpers ----------
+function hold(x,y,r,c,shape,rot){
+  ctx.save(); ctx.translate(x,y); ctx.rotate(rot);
+  ctx.fillStyle='rgba(0,0,0,.28)'; blob(3,4,r,shape); ctx.fill();
+  ctx.fillStyle=c; blob(0,0,r,shape); ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.28)'; ctx.beginPath(); ctx.ellipse(-r*.3,-r*.35,r*.35,r*.2,-.5,0,7); ctx.fill();
+  ctx.fillStyle='rgba(0,0,0,.35)'; ctx.beginPath(); ctx.arc(0,0,r*.14,0,7); ctx.fill();
+  ctx.restore();
+}
+function blob(x,y,r,shape){
+  ctx.beginPath();
+  if(shape===0){ ctx.ellipse(x,y,r*1.25,r*.85,0,0,7); }
+  else if(shape===1){ for(let i=0;i<7;i++){const a=i/7*6.283, rr=r*(.8+.25*Math.sin(i*2.3)); ctx.lineTo(x+Math.cos(a)*rr, y+Math.sin(a)*rr);} ctx.closePath(); }
+  else { ctx.moveTo(x-r*1.3,y+r*.5); ctx.quadraticCurveTo(x,y-r*1.4,x+r*1.3,y+r*.5); ctx.closePath(); }
+}
+function ik(ax,ay,bx,by,l1,l2,bend){ // two-bone IK, returns joint
+  let dx=bx-ax, dy=by-ay, d=Math.hypot(dx,dy); d=Math.min(d,l1+l2-.01);
+  const a=Math.atan2(dy,dx), c=Math.acos(Math.max(-1,Math.min(1,(l1*l1+d*d-l2*l2)/(2*l1*d))));
+  return [ax+Math.cos(a+bend*c)*l1, ay+Math.sin(a+bend*c)*l1];
+}
+function limb(ax,ay,bx,by,l1,l2,bend,w,col){
+  const d=Math.hypot(bx-ax,by-ay); if(d>l1+l2){ const k=(l1+l2-.5)/d; bx=ax+(bx-ax)*k; by=ay+(by-ay)*k; }
+  const [jx,jy]=ik(ax,ay,bx,by,l1,l2,bend);
+  ctx.strokeStyle=col; ctx.lineWidth=w; ctx.lineCap='round'; ctx.lineJoin='round';
+  ctx.beginPath(); ctx.moveTo(ax,ay); ctx.lineTo(jx,jy); ctx.lineTo(bx,by); ctx.stroke();
+  return [bx,by];
+}
+
+// ---------- state ----------
+let t0=null, running=false, ended=false, lastStep=-1;
+const particles=[], confetti=[];
+const CLIMB_START=1.2, CLIMB_END=11.5, TOTAL=13.2;
+const ease = x => x<.5 ? 2*x*x : 1-Math.pow(-2*x+2,2)/2;
+
+function climberAt(p){ // p 0..1 along the climb -> body pos (world) + limb targets
+  const n = route.length-3;
+  const f = p*n, i=Math.floor(f), u=f-i;
+  const s = ease(u);
+  const a = route[Math.min(i,n)], b = route[Math.min(i+1,n+1)];
+  const scale = Math.min(W,520);
+  const bx = (a.x+(b.x-a.x)*s)*W, by = a.y+(b.y-a.y)*s - 14;
+  // hands on holds i+1 / i+2, feet on i-1 / i-2 (alternate which limb is moving)
+  const H1 = route[Math.min(i+2,route.length-1)], H0 = route[Math.min(i+1,route.length-1)];
+  const F1 = route[Math.max(i-1,0)], F0 = route[Math.max(i-2,0)];
+  const moving = i%2; // which hand is reaching
+  return {bx,by,i,u,H0,H1,F0,F1,moving,scale};
+}
+
+function draw(now){
+  if(!running) return;
+  if(t0===null) t0=now;
+  const t=(now-t0)/1000;
+  const climbP = Math.max(0,Math.min(1,(t-CLIMB_START)/(CLIMB_END-CLIMB_START)));
+  const C = climberAt(climbP);
+  // camera keeps the climber a bit below center
+  const camY = Math.max(0, Math.min(WALL_H - H + 200, C.by - H*.42));
+  const toScreen = y => H - (y - camY);
+
+  // wall
+  const g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,'#2a3644'); g.addColorStop(1,'#1a2430');
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  // plywood panels + bolt grid
+  ctx.strokeStyle='rgba(255,255,255,.05)'; ctx.lineWidth=2;
+  const P=240; for(let y=-((camY)%P); y<H+P; y+=P){ ctx.beginPath(); ctx.moveTo(0,H-y); ctx.lineTo(W,H-y); ctx.stroke(); }
+  for(let x=0;x<W;x+=P){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
+  ctx.fillStyle='rgba(0,0,0,.25)';
+  for(let yy=Math.floor(camY/40)*40; yy<camY+H+40; yy+=40) for(let x=20;x<W;x+=40){ ctx.beginPath(); ctx.arc(x,toScreen(yy),1.6,0,7); ctx.fill(); }
+
+  // chalked words
+  ctx.textAlign='center'; ctx.font = `600 ${Math.min(54,W*.11)}px Caveat, cursive`;
+  for(const w of words){ const sy=toScreen(w.y); if(sy<-60||sy>H+60) continue; const reveal = Math.max(0,Math.min(1,(C.by - w.y + 260)/200)); ctx.fillStyle=`rgba(246,243,236,${.75*reveal})`; ctx.save(); ctx.translate(W*.5 + (w.y%2?-1:1)*W*.0,sy); ctx.rotate(-.06); ctx.fillText(w.t,0,0); ctx.restore(); }
+
+  // decor holds
+  ctx.globalAlpha=.42; for(const d of decor){ const sy=toScreen(d.y); if(sy<-40||sy>H+40) continue; hold(d.x*W,sy,d.r,d.c,d.shape,d.rot); } ctx.globalAlpha=1;
+  // route tape markers + route holds
+  for(const r of route){ const sy=toScreen(r.y); if(sy<-40||sy>H+40) continue; ctx.fillStyle='rgba(255,90,54,.18)'; ctx.beginPath(); ctx.arc(r.x*W,sy,r.r*2.1,0,7); ctx.fill(); hold(r.x*W,sy,r.r+3,r.c,r.shape,r.rot); }
+
+  // top: bell + "TOP" tag
+  const topY = toScreen(route[route.length-1].y + 120);
+  if(topY>-80){
+    ctx.fillStyle='#ffd23f'; ctx.font=`${Math.min(46,W*.1)}px Anton, Impact, sans-serif`; ctx.fillText('TOP', W*.5, topY-50);
+    const ring = t>CLIMB_END ? Math.sin((t-CLIMB_END)*30)*Math.exp(-(t-CLIMB_END)*2)*.5 : 0;
+    ctx.save(); ctx.translate(W*.5+W*.12, topY); ctx.rotate(ring);
+    ctx.fillStyle='#e7b43a'; ctx.beginPath(); ctx.moveTo(-22,30); ctx.quadraticCurveTo(-20,-20,0,-22); ctx.quadraticCurveTo(20,-20,22,30); ctx.closePath(); ctx.fill();
+    ctx.fillStyle='#b8862a'; ctx.fillRect(-26,28,52,6); ctx.beginPath(); ctx.arc(0,38,6,0,7); ctx.fill();
+    ctx.restore();
+  }
+
+  // floor + crash pad at bottom
+  const fy = toScreen(0);
+  if(fy<H+100){ ctx.fillStyle='#0d141c'; ctx.fillRect(0,fy,W,H); ctx.fillStyle='#24415e'; ctx.fillRect(0,fy-26,W,30); }
+
+  // ---------- climber ----------
+  const sc = Math.min(1.35, Math.max(1.05, W/420));
+  const L = 40*sc; // limb segment
+  const bx=C.bx, by=toScreen(C.by);
+  const sway = Math.sin(t*2.2)*3;
+  const hipX = bx + sway, hipY = by + 30*sc;
+  const shX = bx + sway*.5, shY = by - 28*sc;
+  const rope = true;
+  // rope from top anchor
+  if(rope){ ctx.strokeStyle='rgba(255,210,63,.75)'; ctx.lineWidth=2.5; ctx.beginPath(); ctx.moveTo(hipX,hipY-6); ctx.quadraticCurveTo(hipX+40, (hipY+topY)/2, W*.5+W*.12-30, topY+10); ctx.stroke(); }
+
+  const hand = (h, reaching) => { let hx=h.x*W, hy=toScreen(h.y); if(reaching){ const k=ease(Math.min(1,C.u*1.4)); hy += (1-k)*50; hx += (1-k)*(shX-hx)*.4; } return [hx,hy]; };
+  const [hLx,hLy] = hand(C.moving?C.H1:C.H0, C.moving===1 && climbP<1);
+  const [hRx,hRy] = hand(C.moving?C.H0:C.H1, C.moving===0 && climbP<1);
+  const fL=[C.F0.x*W-10, toScreen(C.F0.y)], fR=[C.F1.x*W+10, toScreen(C.F1.y)];
+  const skin='#e9b99a', shirt='#ff5a36', pants='#1d3557', shoe='#ffd23f';
+  // legs (behind)
+  limb(hipX-8*sc,hipY,fL[0],fL[1],L*1.15,L*1.15,1,11*sc,pants);
+  limb(hipX+8*sc,hipY,fR[0],fR[1],L*1.15,L*1.15,-1,11*sc,pants);
+  ctx.fillStyle=shoe; [fL,fR].forEach(f=>{ctx.beginPath();ctx.ellipse(f[0],f[1]+3,9*sc,5*sc,0,0,7);ctx.fill();});
+  // torso
+  ctx.strokeStyle=shirt; ctx.lineWidth=22*sc; ctx.lineCap='round'; ctx.beginPath(); ctx.moveTo(hipX,hipY-4); ctx.lineTo(shX,shY+6); ctx.stroke();
+  // harness
+  ctx.strokeStyle='#222'; ctx.lineWidth=5*sc; ctx.beginPath(); ctx.moveTo(hipX-11*sc,hipY-2); ctx.lineTo(hipX+11*sc,hipY-2); ctx.stroke();
+  // chalk bag
+  ctx.fillStyle='#7b61ff'; ctx.fillRect(hipX-7*sc,hipY+2,14*sc,12*sc);
+  // arms
+  limb(shX-9*sc,shY,hLx,hLy,L*1.1,L*1.1,1,9*sc,shirt);
+  limb(shX+9*sc,shY,hRx,hRy,L*1.1,L*1.1,-1,9*sc,shirt);
+  ctx.fillStyle=skin; [[hLx,hLy],[hRx,hRy]].forEach(h=>{ctx.beginPath();ctx.arc(h[0],h[1],6*sc,0,7);ctx.fill();});
+  // head (back of head; looking up at the wall) + ponytail + helmet-less, hair tie
+  const hx=shX, hy=shY-22*sc;
+  ctx.fillStyle='#3b2416'; ctx.beginPath(); ctx.arc(hx,hy,15*sc,0,7); ctx.fill();
+  ctx.save(); ctx.translate(hx,hy+8*sc); ctx.rotate(Math.sin(t*3)*.25); ctx.beginPath(); ctx.ellipse(0,14*sc,6*sc,14*sc,0,0,7); ctx.fill(); ctx.restore();
+  ctx.fillStyle='#2ec4b6'; ctx.fillRect(hx-5*sc,hy+10*sc,10*sc,4*sc);
+
+  // chalk puffs at each new move
+  const step = C.i;
+  if(running && climbP>0 && climbP<1 && step!==lastStep){ lastStep=step; for(let k=0;k<14;k++) particles.push({x:(C.moving?hLx:hRx), y:(C.moving?hLy:hRy), wy:camY, vx:(Math.random()-.5)*1.6, vy:-Math.random()*1.2, life:1, r:2+Math.random()*4}); beep(330+step*22,.09,'triangle',.05); }
+  for(let k=particles.length-1;k>=0;k--){ const p=particles[k]; p.x+=p.vx; p.y+=p.vy + (camY-p.wy); p.wy=camY; p.vy+=.02; p.life-=.02; if(p.life<=0){particles.splice(k,1);continue;} ctx.fillStyle=`rgba(255,255,255,${p.life*.6})`; ctx.beginPath(); ctx.arc(p.x,p.y,p.r*(2-p.life),0,7); ctx.fill(); }
+
+  // intro title over the wall
+  if(t<CLIMB_START+1.2){ const a = t<CLIMB_START ? 1 : 1-(t-CLIMB_START)/1.2; ctx.fillStyle=`rgba(246,243,236,${a})`; ctx.font=`${Math.min(84,W*.16)}px Anton, Impact, sans-serif`; ctx.textAlign='center'; ctx.fillText('KAYA,', W/2, H*.3); ctx.fillText('LOOK UP.', W/2, H*.3+Math.min(84,W*.16)); }
+
+  // top-out: bell + confetti
+  if(t>CLIMB_END && !draw.rang){ draw.rang=true; bell(); for(let k=0;k<180;k++) confetti.push({x:W/2+(Math.random()-.5)*60, y:H*.35, vx:(Math.random()-.5)*12, vy:-Math.random()*13-3, rot:Math.random()*6, vr:(Math.random()-.5)*.3, c:COLORS[k%COLORS.length], w:6+Math.random()*6}); }
+  for(let k=confetti.length-1;k>=0;k--){ const p=confetti[k]; p.x+=p.vx; p.y+=p.vy; p.vy+=.28; p.vx*=.99; p.rot+=p.vr; if(p.y>H+30){confetti.splice(k,1);continue;} ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot); ctx.fillStyle=p.c; ctx.fillRect(-p.w/2,-p.w/4,p.w,p.w/2); ctx.restore(); }
+
+  if(t>TOTAL && !ended){ ended=true; document.getElementById('end').classList.add('show'); }
+  // dim the wall behind the ticket
+  if(ended){ ctx.fillStyle='rgba(11,17,24,.55)'; ctx.fillRect(0,0,W,H); }
+  requestAnimationFrame(draw);
+}
+
+async function start(){
+  if(!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); AC.resume(); }catch(e){} }
+  try{ await document.fonts.ready; }catch(e){}
+  document.getElementById('tap').style.display='none';
+  document.getElementById('end').classList.remove('show');
+  t0=null; ended=false; lastStep=-1; draw.rang=false; particles.length=0; confetti.length=0;
+  if(!running){ running=true; requestAnimationFrame(draw); }
+}
+document.getElementById('tap').addEventListener('click', start);
+document.getElementById('replay').addEventListener('click', start);
+// test hook: ?t=seconds renders a frozen frame
+const qs = new URLSearchParams(location.search);
+if(qs.has('t')) (async()=>{ document.getElementById('tap').style.display='none'; running=true; const T=parseFloat(qs.get('t')); await document.fonts.ready; const base=performance.now(); t0=base-T*1000; draw(base); running=false; if(T>TOTAL) document.getElementById('end').classList.add('show'); })();
+})();
+</script>
+</body>
+</html>
