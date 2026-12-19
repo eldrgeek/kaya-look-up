@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Celtics at Ball Arena</title>
+<meta name="claude:search" content="An animated gift reveal for basketball tickets. A tap tips off the ball, which arcs into a hoop with a swish and confetti, then an arena scoreboard reveals the matchup, the venue, the starting lineup of three guests, and a to-be-announced date board. Night-arena look with a green parquet floor.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@500;700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--g:#007a33;--gd:#03381c;--gold:#fec524;--navy:#0e2240;--ink:#f6f3ea;--led:#ffb81c}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:#05080d;color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+.arena{position:relative;min-height:100svh;overflow:hidden;display:grid;place-items:center;
+ background:radial-gradient(ellipse 60% 45% at 50% 0%,rgba(255,240,200,.28),transparent 70%),
+ radial-gradient(ellipse 120% 60% at 50% 110%,#0b3a1f 0%,#05080d 60%)}
+.floor{position:absolute;inset:auto -20% 0 -20%;height:42%;transform:perspective(600px) rotateX(58deg);transform-origin:bottom;
+ background:repeating-linear-gradient(90deg,#b8834a 0 38px,#a8743e 38px 76px,#c08c52 76px 114px);
+ box-shadow:inset 0 0 120px rgba(0,0,0,.7)}
+.floor::after{content:"";position:absolute;left:50%;top:18%;width:240px;height:240px;margin-left:-120px;border:6px solid rgba(255,255,255,.75);border-radius:50%;background:radial-gradient(circle,var(--g) 0 34%,transparent 35%)}
+.crowd{position:absolute;inset:6% 0 auto 0;height:40%;opacity:.55;
+ background-image:radial-gradient(circle at 20% 30%,#fff3 1.5px,transparent 2px),radial-gradient(circle at 70% 60%,#ffd70033 1.5px,transparent 2px),radial-gradient(circle at 40% 80%,#7fffa033 1.5px,transparent 2px);
+ background-size:23px 19px,31px 27px,17px 23px;animation:flash 1.6s steps(3) infinite}
+@keyframes flash{50%{opacity:.35}}
+.stage{position:relative;z-index:2;width:min(1100px,100%);padding:24px 16px 40px;text-align:center}
+h1{font:400 clamp(40px,9vw,96px)/1 Anton,Impact,sans-serif;margin:0;letter-spacing:.01em;text-shadow:0 4px 30px rgba(0,0,0,.6)}
+.sub{font:500 clamp(18px,3vw,26px)/1.2 "Barlow Condensed",sans-serif;color:#d9e8dd;margin:12px 0 28px}
+button{font:700 22px "Barlow Condensed",sans-serif;letter-spacing:.04em;color:#05080d;background:var(--gold);border:0;border-radius:999px;padding:16px 40px;min-height:56px;cursor:pointer;box-shadow:0 0 0 6px rgba(254,197,36,.25),0 10px 30px rgba(0,0,0,.5)}
+button:focus-visible{outline:3px solid #fff;outline-offset:4px}
+button:hover{transform:translateY(-2px)}
+#shot{position:absolute;inset:0;z-index:3;pointer-events:none}
+#shot svg{width:100%;height:100%}
+.hide{display:none!important}
+/* scoreboard */
+.board{display:none;position:relative;z-index:4}
+.board.on{display:block;animation:drop .9s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes drop{from{transform:translateY(-120%)}}
+.jumbo{background:#0a0d12;border:3px solid #2a2f38;border-radius:18px;padding:22px clamp(14px,3vw,34px);box-shadow:0 0 0 8px #11151c,0 30px 80px rgba(0,0,0,.7),0 0 120px rgba(0,122,51,.25)}
+.brk{display:inline-block;background:#d3172b;color:#fff;font:700 15px "Barlow Condensed";letter-spacing:.08em;padding:4px 12px;border-radius:4px;margin-bottom:10px}
+.ticker{overflow:hidden;white-space:nowrap;border-block:1px solid #2a2f38;margin:0 0 18px;padding:6px 0;font:500 18px "Barlow Condensed";color:var(--led)}
+.ticker span{display:inline-block;padding-left:100%;animation:tick 22s linear infinite}
+@keyframes tick{to{transform:translateX(-100%)}}
+.teams{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:clamp(8px,2vw,24px);align-items:center}
+.team{border-radius:12px;padding:18px 10px}
+.team b{display:block;font:400 clamp(28px,6vw,60px)/1 Anton,sans-serif}
+.team small{font:600 14px Barlow;opacity:.85}
+.nug{background:linear-gradient(160deg,var(--navy),#1d428a);color:var(--gold)}
+.cel{background:linear-gradient(160deg,var(--g),var(--gd));color:#fff}
+.at{font:400 clamp(22px,4vw,40px) Anton;color:#8a93a0}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:10px;margin:18px 0}
+.fact{background:#11151c;border-radius:10px;padding:12px}
+.fact i{display:block;font:normal 600 13px Barlow;color:#8a93a0}
+.fact b{font:700 clamp(20px,3vw,28px)/1.1 "Barlow Condensed";color:var(--led)}
+h2{font:400 clamp(26px,4.5vw,40px)/1.05 Anton,sans-serif;margin:26px 0 12px}
+.lineup{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(8px,2vw,18px)}
+.card{perspective:800px}
+.card .in{background:linear-gradient(170deg,#fff,#e9f3ec);color:#06120b;border-radius:12px;padding:16px 8px 14px;transform:rotateY(90deg);transition:transform .7s cubic-bezier(.2,1.3,.4,1)}
+.card.on .in{transform:none}
+.card .num{font:400 clamp(44px,9vw,84px)/.9 Anton;color:var(--g);-webkit-text-stroke:2px var(--gd)}
+.card .nm{font:400 clamp(22px,4vw,34px)/1 Anton;margin-top:6px}
+.card .pos{font:600 clamp(12px,1.8vw,14px)/1.3 Barlow;color:#355; margin-top:6px}
+.clock{display:flex;flex-wrap:wrap!important;justify-content:center;gap:clamp(6px,1.5vw,14px);flex-wrap:wrap;margin-top:6px}
+.clock div{background:#000;border:2px solid #2a2f38;border-radius:10px;padding:10px 12px;min-width:84px}
+.clock b{display:block;font:400 clamp(34px,7vw,64px)/1 Anton;color:var(--led);text-shadow:0 0 14px rgba(255,184,28,.6);font-variant-numeric:tabular-nums}
+.clock span{font:600 13px Barlow;color:#8a93a0}
+.note{margin:22px auto 0;max-width:640px;font-size:17px;color:#d9e8dd}
+.again{margin-top:22px;background:transparent;color:var(--gold);box-shadow:inset 0 0 0 2px var(--gold);font-size:18px;padding:10px 26px;min-height:44px}
+canvas#cf{position:fixed;inset:0;z-index:5;pointer-events:none;width:100%;height:100%}
+@media(max-width:560px){.clock div{min-width:0;flex:1;padding:8px 4px}.clock{flex-wrap:nowrap}.fact{padding:10px 6px}.fact b{font-size:17px}.lineup{grid-template-columns:minmax(0,1fr)}.card .in{display:grid;grid-template-columns:auto 1fr;align-items:center;text-align:left;gap:4px 14px;padding:10px 16px}.card .num{grid-row:span 2}.card .nm{margin:0}.card .pos{margin:0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="arena">
+ <div class="crowd"></div>
+ <div class="floor"></div>
+ <section class="stage" id="intro">
+  <h1>Ladies and gentlemen…</h1>
+  <p class="sub">Dana, Daniel and Pops: please report to center court.</p>
+  <button id="tip">Tip it off</button>
+ </section>
+ <div id="shot" class="hide">
+  <svg viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+   <g id="hoop" transform="translate(760 210)">
+    <rect x="-10" y="-150" width="150" height="110" rx="6" fill="#fff" stroke="#c9ccd2" stroke-width="6"/>
+    <rect x="25" y="-110" width="60" height="48" fill="none" stroke="#d3172b" stroke-width="6"/>
+    <rect x="40" y="-40" width="8" height="300" fill="#3a3f48"/>
+    <ellipse cx="0" cy="0" rx="60" ry="12" fill="none" stroke="#e8541f" stroke-width="8"/>
+    <path id="net" d="M-58 4 L-40 80 L40 80 L58 4 M-40 80 L-20 6 M40 80 L20 6 M-10 80 L0 6 L10 80 M-30 40 L30 40" fill="none" stroke="#fff" stroke-width="3" opacity=".9"/>
+   </g>
+   <g id="ball">
+    <circle r="38" fill="#e8762b" stroke="#3a1a08" stroke-width="3"/>
+    <path d="M-38 0H38M0-38V38M-27-27C-8-10-8 10-27 27M27-27C8-10 8 10 27 27" fill="none" stroke="#3a1a08" stroke-width="3"/>
+   </g>
+   <text id="swish" x="760" y="360" text-anchor="middle" font-family="Anton,Impact" font-size="110" fill="#fec524" opacity="0">SWISH</text>
+  </svg>
+ </div>
+ <section class="stage board" id="board">
+  <div class="jumbo">
+   <span class="brk">Breaking</span>
+   <div class="ticker"><span>Sources: the Wolf front office has acquired three seats at Ball Arena ··· Deal includes Dana, Daniel and Pops ··· No draft picks were harmed ··· The Celtics confirmed to visit the Joker ··· Dress code: a house divided ···</span></div>
+   <div class="teams">
+    <div class="team cel"><b>CELTICS</b><small>Visitors · Boston</small></div>
+    <div class="at">AT</div>
+    <div class="team nug"><b>NUGGETS</b><small>Home · Denver</small></div>
+   </div>
+   <div class="facts">
+    <div class="fact"><i>Season</i><b>2027–28</b></div>
+    <div class="fact"><i>Date</i><b>To be announced</b></div>
+    <div class="fact"><i>Venue</i><b>Ball Arena, Denver</b></div>
+   </div>
+   <h2>The starting lineup</h2>
+   <div class="lineup" id="lineup"></div>
+   <h2>Tip-off</h2>
+   <div class="clock" id="clock"></div>
+   <p class="note">Three seats, one night next season, the Joker on his home floor and the Celtics in town. The date drops when the NBA releases its schedule. Love, Dad.</p>
+   <button class="again" id="again">Run it back</button>
+  </div>
+ </section>
+</main>
+<canvas id="cf"></canvas>
+<script>
+{
+const players=[
+ {n:"DANA",num:"1",pos:"Starting guard · Chief cheer officer"},
+ {n:"DANIEL",num:"2",pos:"Starting forward · Head of hot dogs"},
+ {n:"POPS",num:"3",pos:"Center · Also bought the tickets"}];
+const $=id=>document.getElementById(id);
+$('lineup').innerHTML=players.map(p=>`<div class="card"><div class="in"><div class="num">${p.num}</div><div class="nm">${p.n}</div><div class="pos">${p.pos}</div></div></div>`).join('');
+$('clock').innerHTML=['T','B','A'].map(c=>`<div><b>${c}</b></div>`).join('')+'<div style="flex-basis:100%;border:0;background:none"><span>The schedule usually comes out in August. Watch this space.</span></div>';
+const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const ball=$('ball'),sw=$('swish'),net=$('net');
+function shoot(done){
+ if(reduce){done();return}
+ $('shot').classList.remove('hide');
+ const x0=160,y0=620,x1=760,y1=210,T=1500,t0=performance.now();
+ function f(t){
+  let k=Math.min(1,(t-t0)/T);
+  const x=x0+(x1-x0)*k, y=y0+(y1-y0)*k-520*k*(1-k)*1.0, r=k*720;
+  const sc=1-.35*k;
+  ball.setAttribute('transform',`translate(${x} ${y+(k>.92?(k-.92)*600:0)}) rotate(${r}) scale(${sc})`);
+  if(k<1)requestAnimationFrame(f);else{
+   net.animate([{transform:'scaleY(1)'},{transform:'scaleY(1.3)'},{transform:'scaleY(1)'}],{duration:400});
+   sw.animate([{opacity:0,transform:'scale(.5)'},{opacity:1,transform:'scale(1.1)'},{opacity:0,transform:'scale(1.3)'}],{duration:1100,fill:'forwards'});
+   ball.animate([{opacity:1},{opacity:0}],{duration:500,fill:'forwards'});
+   setTimeout(done,700);
+  }
+ }
+ ball.style.opacity=1;requestAnimationFrame(f);
+}
+const cv=$('cf'),cx=cv.getContext('2d');let bits=[];
+function confetti(){
+ if(reduce)return;
+ cv.width=innerWidth;cv.height=innerHeight;
+ const cols=['#007a33','#fec524','#ffffff','#1d428a','#0e2240','#ba9653'];
+ bits=Array.from({length:220},()=>({x:Math.random()*cv.width,y:-20-Math.random()*cv.height*.6,vx:(Math.random()-.5)*3,vy:2+Math.random()*4,r:Math.random()*6,s:4+Math.random()*7,c:cols[Math.random()*cols.length|0],w:Math.random()*.2-.1}));
+ const go=()=>{cx.clearRect(0,0,cv.width,cv.height);let live=0;
+  for(const b of bits){b.x+=b.vx;b.y+=b.vy;b.r+=b.w*3;if(b.y<cv.height+20)live++;
+   cx.save();cx.translate(b.x,b.y);cx.rotate(b.r);cx.fillStyle=b.c;cx.fillRect(-b.s/2,-b.s/4,b.s,b.s/2);cx.restore()}
+  if(live)requestAnimationFrame(go);else cx.clearRect(0,0,cv.width,cv.height)};
+ go();
+}
+function reveal(){
+ $('shot').classList.add('hide');
+ $('board').classList.add('on');confetti();
+ document.querySelectorAll('.card').forEach((c,i)=>setTimeout(()=>c.classList.add('on'),700+i*450));
+}
+function start(){
+ $('intro').classList.add('hide');$('board').classList.remove('on');
+ document.querySelectorAll('.card').forEach(c=>c.classList.remove('on'));
+ shoot(reveal);
+}
+$('tip').addEventListener('click',start);
+$('again').addEventListener('click',()=>{scrollTo(0,0);start()});
+}
+</script>
+</body>
+</html>
